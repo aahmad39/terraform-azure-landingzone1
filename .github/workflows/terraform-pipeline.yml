@@ -54,13 +54,11 @@ jobs:
           terraform_version: 1.8.0
 
       - name: Azure Login
-        if: "${{ secrets.AZURE_CREDENTIALS != '' }}"
         uses: azure/login@v2
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
 
-      - name: Set ARM Env Vars for Terraform
-        if: "${{ secrets.AZURE_CREDENTIALS != '' }}"
+      - name: Set ARM Env Vars from Azure Login
         run: |
           echo "ARM_CLIENT_ID=$(echo '${{ secrets.AZURE_CREDENTIALS }}' | jq -r '.clientId')" >> $GITHUB_ENV
           echo "ARM_CLIENT_SECRET=$(echo '${{ secrets.AZURE_CREDENTIALS }}' | jq -r '.clientSecret')" >> $GITHUB_ENV
@@ -92,13 +90,11 @@ jobs:
           terraform_version: 1.8.0
 
       - name: Azure Login
-        if: "${{ secrets.AZURE_CREDENTIALS != '' }}"
         uses: azure/login@v2
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
 
-      - name: Set ARM Env Vars for Terraform
-        if: "${{ secrets.AZURE_CREDENTIALS != '' }}"
+      - name: Set ARM Env Vars from Azure Login
         run: |
           echo "ARM_CLIENT_ID=$(echo '${{ secrets.AZURE_CREDENTIALS }}' | jq -r '.clientId')" >> $GITHUB_ENV
           echo "ARM_CLIENT_SECRET=$(echo '${{ secrets.AZURE_CREDENTIALS }}' | jq -r '.clientSecret')" >> $GITHUB_ENV
