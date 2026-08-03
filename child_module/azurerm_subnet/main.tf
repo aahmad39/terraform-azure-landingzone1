@@ -1,5 +1,5 @@
 resource "azurerm_subnet" "internal" {
-  for_each = var.snets
+  for_each             = var.snets
   name                 = each.value.name
   resource_group_name  = each.value.rg_name
   virtual_network_name = each.value.vnet_name

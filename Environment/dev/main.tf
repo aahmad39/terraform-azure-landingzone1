@@ -22,6 +22,13 @@ module "pip" {
   pips       = var.vm-dev
 }
 
+module "key-vault" {
+  depends_on = [module.rg-dev]
+  source     = "../../child_module/azurerm_key_vault"
+  key-vault  = var.vm-dev
+
+}
+
 module "vm-dev" {
   depends_on = [module.subnet-dev, module.pip]
   source     = "../../child_module/azurerm_virtual_machine"

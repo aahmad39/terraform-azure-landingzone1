@@ -4,3 +4,4 @@ variable "subnet-dev" {}
 variable "nic-dev" {}
 variable "vm-dev" {}
 
+

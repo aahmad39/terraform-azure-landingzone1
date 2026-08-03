@@ -79,6 +79,7 @@ vm-dev = {
     admin_password    = "Connect@2026"
     allocation_method = "Static"
     github_token      = "ghp_123456789012345678901234567890123456"
+    key_vault_name    = "dev-key-vault1"
   }
   vm2 = {
     subnet_name       = "snet-backend-001"
@@ -103,5 +104,6 @@ vm-dev = {
     admin_username    = "aahmad"
     admin_password    = "Connect@2026"
     allocation_method = "Static"
+    key_vault_name    = "dev-key-vault2"
   }
 }

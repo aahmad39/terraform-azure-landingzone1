@@ -1,0 +1,85 @@
+name: "Azure Landing Zone Terraform Pipeline"
+
+on:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  # Stage 1: Code Scanning and Validation
+  scan-stage:
+    name: "1. Scan Stage (Format & Validation)"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.8.0
+
+      - name: Terraform Format Check
+        run: terraform fmt -check -recursive
+
+      - name: Initialize Sandbox Terraform
+        working-directory: ./Environment/sandbox
+        run: terraform init -backend=false
+
+      - name: Terraform Validate
+        working-directory: ./Environment/sandbox
+        run: terraform validate
+
+  # Stage 2: Planning Stage
+  plan-stage:
+    name: "2. Plan Stage (Terraform Plan)"
+    needs: scan-stage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.8.0
+
+      - name: Initialize Sandbox Terraform
+        working-directory: ./Environment/sandbox
+        run: terraform init -backend=false
+
+      - name: Terraform Plan
+        working-directory: ./Environment/sandbox
+        run: terraform plan -input=false
+
+  # Stage 3: Apply Stage (Only for Main Branch with Manual Approval)
+  apply-stage:
+    name: "3. Apply Stage (Manual Approval & Apply)"
+    needs: plan-stage
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: production # Requires GitHub Environment Approval
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.8.0
+
+      - name: Initialize Sandbox Terraform
+        working-directory: ./Environment/sandbox
+        run: terraform init -backend=false
+
+      - name: Terraform Apply
+        working-directory: ./Environment/sandbox
+        run: echo "Executing terraform apply -auto-approve for main branch"
