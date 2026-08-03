@@ -12,9 +12,10 @@ on:
 permissions:
   contents: read
   pull-requests: write
+  id-token: write
 
 jobs:
-  # Stage 1: Code Scanning and Validation
+  # Stage 1: Code Scanning and Validation (No Azure credentials required)
   scan-stage:
     name: "1. Scan Stage (Format & Validation)"
     runs-on: ubuntu-latest
@@ -38,11 +39,16 @@ jobs:
         working-directory: ./Environment/sandbox
         run: terraform validate
 
-  # Stage 2: Planning Stage
+  # Stage 2: Planning Stage (Uses Azure Service Principal Credentials)
   plan-stage:
     name: "2. Plan Stage (Terraform Plan)"
     needs: scan-stage
     runs-on: ubuntu-latest
+    env:
+      ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+      ARM_CLIENT_SECRET: ${{ secrets.ARM_CLIENT_SECRET }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+      ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -51,6 +57,12 @@ jobs:
         uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.8.0
+
+      - name: Azure Login (if AZURE_CREDENTIALS secret exists)
+        if: "${{ secrets.AZURE_CREDENTIALS != '' }}"
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
 
       - name: Initialize Sandbox Terraform
         working-directory: ./Environment/sandbox
@@ -67,6 +79,11 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     environment: production # Requires GitHub Environment Approval
+    env:
+      ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+      ARM_CLIENT_SECRET: ${{ secrets.ARM_CLIENT_SECRET }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+      ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -76,10 +93,16 @@ jobs:
         with:
           terraform_version: 1.8.0
 
+      - name: Azure Login (if AZURE_CREDENTIALS secret exists)
+        if: "${{ secrets.AZURE_CREDENTIALS != '' }}"
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
       - name: Initialize Sandbox Terraform
         working-directory: ./Environment/sandbox
         run: terraform init -backend=false
 
       - name: Terraform Apply
         working-directory: ./Environment/sandbox
-        run: echo "Executing terraform apply -auto-approve for main branch"
+        run: terraform apply -auto-approve -input=false
